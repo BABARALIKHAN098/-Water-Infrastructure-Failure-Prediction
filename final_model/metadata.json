@@ -1,0 +1,100 @@
+{
+  "model_name": "Voting",
+  "model_version": "c3668f5e76e4",
+  "training_date": "2026-12-22T07:29:57.770997+00:00",
+  "training_date_source": "model file modification time",
+  "validation_macro_f1": 0.7078614875546371,
+  "features": [
+    "amount_tsh",
+    "date_recorded",
+    "funder",
+    "gps_height",
+    "installer",
+    "longitude",
+    "latitude",
+    "num_private",
+    "basin",
+    "region",
+    "region_code",
+    "district_code",
+    "lga",
+    "ward",
+    "population",
+    "public_meeting",
+    "scheme_management",
+    "permit",
+    "construction_year",
+    "extraction_type",
+    "management",
+    "payment",
+    "water_quality",
+    "quantity",
+    "source",
+    "waterpoint_type"
+  ],
+  "classes": [
+    "functional",
+    "functional needs repair",
+    "non functional"
+  ],
+  "classification_report": {
+    "functional": {
+      "precision": 0.8215914105015444,
+      "recall": 0.865778053316801,
+      "f1-score": 0.8431061806656102,
+      "support": 6452.0
+    },
+    "functional needs repair": {
+      "precision": 0.46604215456674475,
+      "recall": 0.46118192352259557,
+      "f1-score": 0.46359930110658126,
+      "support": 863.0
+    },
+    "non functional": {
+      "precision": 0.8495386799148332,
+      "recall": 0.7866374589266155,
+      "f1-score": 0.8168789808917197,
+      "support": 4565.0
+    },
+    "accuracy": 0.805976430976431,
+    "macro avg": {
+      "precision": 0.7123907483277074,
+      "recall": 0.7045324785886707,
+      "f1-score": 0.7078614875546371,
+      "support": 11880.0
+    },
+    "weighted avg": {
+      "precision": 0.8065022082288114,
+      "recall": 0.805976430976431,
+      "f1-score": 0.8054595810000166,
+      "support": 11880.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      5586,
+      340,
+      526
+    ],
+    [
+      355,
+      398,
+      110
+    ],
+    [
+      858,
+      116,
+      3591
+    ]
+  ],
+  "top_features": [
+    "quantity",
+    "waterpoint_type",
+    "extraction_type",
+    "source",
+    "payment",
+    "longitude",
+    "latitude",
+    "construction_year"
+  ]
+}

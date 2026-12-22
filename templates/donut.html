@@ -1,0 +1,2 @@
+<div class="plot donut"><canvas aria-label="Prediction counts by class" data-pie='{{totals|tojson}}'></canvas></div>
+{% for count in totals %}<div class="between legend"><span class="c{{loop.index0}}">● {{statuses[loop.index0]}}</span><b>{{count}}</b></div>{% endfor %}

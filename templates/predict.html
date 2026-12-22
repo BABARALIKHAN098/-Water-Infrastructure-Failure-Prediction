@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}New prediction{% endblock %}
+{% block content %}
+<div class="between"><div><h1>New prediction</h1><p>Enter available measurements. Leave unknown values blank.</p></div><button id="example" class="secondary">{{icon('sparkles')}}Fill example</button></div>
+<form id="predict" action="/predict" method="post">{{token()}}
+{% for title,fields in [('Location','region district_code region_code ward lga longitude latitude gps_height basin'),('Pump and installation','id construction_year date_recorded installer funder extraction_type waterpoint_type'),('Water and source','water_quality quantity source'),('Usage and management','population management payment amount_tsh public_meeting permit scheme_management num_private')] %}
+<article class="card"><h2>{{loop.index}}. {{title}}</h2><div class="grid three">
+{% for k in fields.split() if k in meta.features or k=='id' %}
+<label>{{{'id':'Pump ID','gps_height':'GPS height (m)','lga':'Local government area','amount_tsh':'Amount (TSH)','num_private':'Private water points'}.get(k,k.replace('_',' ')|capitalize)}}
+{% if k in ['public_meeting','permit'] %}<select name="{{k}}"><option value="">Unknown</option><option value="true">Yes</option><option value="false">No</option></select>
+{% elif k in options %}<input name="{{k}}" list="list-{{k}}" placeholder="Select or type"><datalist id="list-{{k}}">{% for option in options[k] %}<option value="{{option}}"></option>{% endfor %}</datalist>
+{% elif k=='date_recorded' %}<input name="{{k}}" type="date">
+{% else %}<input type="number" name="{{k}}" {% if k in ['longitude','latitude','amount_tsh'] %}step="any"{% endif %} {% if k=='longitude' %}min="-180" max="180"{% elif k=='latitude' %}min="-90" max="90"{% elif k!='gps_height' %}min="0"{% endif %}>{% endif %}</label>
+{% endfor %}</div></article>{% endfor %}
+<div class="actions"><button>{{icon('activity')}}Predict status</button><button type="reset" class="secondary">Reset</button></div><p role="alert"></p></form>{% endblock %}

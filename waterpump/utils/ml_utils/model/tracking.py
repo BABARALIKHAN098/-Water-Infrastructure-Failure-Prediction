@@ -1,6 +1,7 @@
 """MLflow tracking and publication helpers for timestamped training runs."""
 import os
 import shutil
+from time import sleep
 from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
@@ -65,11 +66,26 @@ def register_bundle(mlflow, bundle, sample):
     return str(registered.version)
 
 
+def _replace(source, target):
+    """Allow short-lived Windows file locks to clear during publish or rollback."""
+    for delay in (0.05, 0.1, 0.2, 0.4):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            if os.name != "nt":
+                raise
+            sleep(delay)
+    os.replace(source, target)
+
+
 @logged_step
 def publish_bundle(source, target):
     """Stage the complete release and restore the old files if replacement fails."""
     target.mkdir(parents=True, exist_ok=True)
     files = [cfg.MODEL_FILE, "preprocessor.pkl", "label_encoder.pkl"]
+    if (source / "metadata.json").exists():
+        files.append("metadata.json")
     stage = target / f".stage-{uuid4().hex}"
     stage.mkdir()
     replaced = []
@@ -79,13 +95,13 @@ def publish_bundle(source, target):
             if (target / name).exists():
                 shutil.copy2(target / name, stage / (name + ".bak"))
         for name in reversed(files):
-            os.replace(stage / name, target / name)
+            _replace(stage / name, target / name)
             replaced.append(name)
     except Exception:
         for name in reversed(replaced):
             backup = stage / (name + ".bak")
             if backup.exists():
-                os.replace(backup, target / name)
+                _replace(backup, target / name)
             else:
                 (target / name).unlink()
         raise

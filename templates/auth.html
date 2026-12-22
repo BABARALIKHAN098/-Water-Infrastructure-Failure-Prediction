@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% set signup=request.url.path=='/signup' %}
+{% block title %}{{'Create account' if signup else 'Sign in'}}{% endblock %}
+{% block content %}<article class="card auth"><h1>{{'Create your account' if signup else 'Welcome back'}}</h1>
+<p>{{'Start tracking your pump assessments.' if signup else 'Sign in to your workspace.'}}</p>
+{% if settings.google_enabled %}<a class="btn secondary" href="/auth/google">Continue with Google</a><p class="center">or use email</p>{% else %}<button disabled title="Google credentials are not configured">Google sign-in unavailable</button>{% endif %}
+<form method="post" action="{{'/signup' if signup else '/login'}}">{{token()}}
+{% if signup %}<label>Full name<input required name="full_name" maxlength="100" autocomplete="name"></label>{% endif %}
+<label>Email address<input type="email" required name="email" autocomplete="email"></label>
+{% include "password.html" %}
+{% if not signup %}<label class="check"><input name="remember" type="checkbox">Remember me for {{settings.remember_me_days}} days</label>{% endif %}
+<button>{{self.title()}}</button></form>
+{% if not signup %}{{demo()}}{% endif %}
+<p class="center">{{'Already have an account?' if signup else 'New here?'}} <a href="{{'/login' if signup else '/signup'}}">{{'Sign in' if signup else 'Create an account'}}</a></p></article>{% endblock %}

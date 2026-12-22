@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}Error {{code}}{% endblock %}
+{% block content %}<article class="card auth"><small>Error {{code}}</small><h1>{{ {403:"Access denied",404:"Page not found",429:"Please slow down",500:"Something went wrong",503:"Temporarily unavailable"}.get(code,"Check your request")}}</h1><p>{{message}}</p><a href="/">Return home</a></article>{% endblock %}

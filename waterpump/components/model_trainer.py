@@ -1,5 +1,6 @@
 """Compare candidates, tune one winner and release only a verified pump model."""
 import json
+from datetime import datetime, timezone
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from importlib.metadata import version
@@ -330,6 +331,18 @@ class ModelTrainer:
             write_json(metrics, report)
             self.ml.log_artifacts(str(self.reports), artifact_path="reports")
             self.ml.set_tag("registry_version", version)
+        write_json(c.trained_model_dir / "metadata.json", {
+            "model_name": self.winner, "model_version": str(version),
+            "training_date": datetime.now(timezone.utc).isoformat(),
+            "validation_macro_f1": row["macro_f1"],
+            "features": [col for col in self.train if col not in cfg.DROP_COLUMNS
+                         and col not in ("pump_age", "population_missing", "construction_year_missing",
+                                         "gps_height_missing", "amount_tsh_zero")],
+            "classes": self.labels.classes_.tolist(),
+            "classification_report": report["classification_report"],
+            "confusion_matrix": report["confusion_matrix"],
+            "top_features": top,
+        })
         publish_bundle(c.trained_model_dir, c.final_dir)
         return ModelTrainerArtifact(c.trained_model_file_path, result.train, result.valid,
                                     metrics, run.info.run_id, version)

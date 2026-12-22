@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero"><div><div class="eyebrow">{{icon('waves')}}Water infrastructure</div>
+<h1>Know which pumps <em>need attention.</em></h1>
+<p>Estimate pump status from field records, prioritize inspections and keep your maintenance team working from the same evidence.</p>
+<div class="actions">{% if user %}<a class="btn" href="/dashboard">Open dashboard</a>{% else %}<a class="btn" href="/signup">Get started {{icon('arrow-right')}}</a>{{demo()}}{% endif %}</div></div>
+<div class="showcase"><article class="card"><div class="between"><small>Sample prediction</small>{{icon('droplets')}}</div><h2>Pump #50785</h2><p>Manyara · Rainwater harvesting</p>{{badge(classes[2])}}<hr>{{bars([0.35114,0.12213,0.52673])}}</article></div></section>
+<section class="grid three">{% for symbol,title,text in [('map-pin','Enter field data','Describe one water point or upload a CSV from a survey.'),('chart-column','Compare outcomes','Review probabilities for all three statuses and see which inputs influenced the estimate.'),('clipboard-list','Plan a visit','Filter your history by date and status. Export a shortlist for the field team.')] %}
+<article class="card">{{icon(symbol)}}<h3>{{title}}</h3><p>{{text}}</p></article>{% endfor %}</section>
+<p class="center">Powered by {{meta.model_name}} · Validation macro F1 {{'%.3f'|format(meta.validation_macro_f1)}} · Three status classes</p>
+{% endblock %}

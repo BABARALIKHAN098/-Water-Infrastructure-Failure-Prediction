@@ -1,0 +1,9 @@
+
+.env
+.env.*
+database/
+logs/
+prediction_logs/
+prediction_output/
+venv/
+.git/

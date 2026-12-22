@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="between"><div><small>Overview</small><h1>Hello, {{user.full_name.split()[0]}}</h1></div><div class="actions"><a class="btn secondary" href="/batch">{{icon('upload')}}Upload CSV</a><a class="btn" href="/predict-page">{{icon('plus')}}New prediction</a></div></div>
+<div class="grid stats">{% for count in [totals|sum]+totals %}<article class="card c{{loop.index0-1}}"><div class="between">{{(['Total predictions']+statuses)[loop.index0]}}{{icon(['layers','circle-check','wrench','circle-x'][loop.index0])}}</div><strong>{{'{:,}'.format(count)}}</strong></article>{% endfor %}</div>
+{% if totals|sum %}<div class="grid charts"><article class="card"><h3>Prediction activity</h3><p>Last 14 days · UTC</p><div class="plot"><canvas aria-label="Daily prediction counts" data-labels='{{labels|tojson}}' data-line='{{activity|tojson}}'></canvas></div><details><summary>Daily counts</summary>{% for day in labels %}{{day}} · {{activity[loop.index0]}}<br>{% endfor %}</details></article><article class="card"><h3>Status distribution</h3><p>All predictions</p>{% include "donut.html" %}</article></div>{% else %}<article class="card empty"><h2>Try your first pump assessment</h2><p>Use the example record to see how predictions work. Your charts will appear here.</p><a href="/predict-page">Start with one pump →</a></article>{% endif %}
+<article class="card"><div class="between"><h3>Recent predictions</h3><a href="/history">View history →</a></div>{{table(rows)}}</article>
+{% endblock %}

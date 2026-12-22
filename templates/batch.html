@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Batch upload{% endblock %}
+{% block content %}<div class="between"><h1>Batch upload</h1><a href="/batch/template">Download CSV template ↓</a></div>
+<article class="card"><form action="/predict/csv" method="post" enctype="multipart/form-data" id="upload">{{token()}}
+<label class="drop">{{icon('cloud-upload')}}<strong>Drop a CSV here or browse files</strong>
+<span>UTF-8 with column headers · {{settings.max_csv_size_mb}} MB maximum · {{'{:,}'.format(settings.max_csv_rows)}} rows</span>
+<input type="file" accept=".csv,text/csv" name="file" required data-limit="{{settings.max_csv_size_mb*1024*1024}}"></label>
+<button>Run predictions</button><progress hidden max="100"></progress><p role="alert"></p></form></article>
+<article class="card"><h2>Recent uploads</h2>{% for j in jobs %}<div class="between legend"><span>{{j.file_name}} · {{j.row_count}} rows · {{j.status}}</span>{% if j.status=='completed' %}<a href="/batch/{{j.id}}">View results</a>{% endif %}</div>{% else %}<p>No CSV uploads yet.</p>{% endfor %}</article>{% endblock %}

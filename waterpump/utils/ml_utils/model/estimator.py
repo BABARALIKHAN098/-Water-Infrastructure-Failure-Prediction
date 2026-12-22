@@ -36,5 +36,9 @@ class WaterPumpModel:
 
     @logged_step
     def predict(self, rows):
-        codes = (self.predict_proba(rows) * self.weights).argmax(axis=1)
-        return self.label_encoder.inverse_transform(codes)
+        return self.predict_with_probabilities(rows)[0]
+
+    def predict_with_probabilities(self, rows):
+        probabilities = self.predict_proba(rows)
+        codes = (probabilities * self.weights).argmax(axis=1)
+        return self.label_encoder.inverse_transform(codes), probabilities

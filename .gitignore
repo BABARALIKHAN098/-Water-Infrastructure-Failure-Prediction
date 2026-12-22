@@ -232,3 +232,10 @@ pytest-cache-files-*/
 
 # Timestamped local runs (including raw split files).
 /[Aa]rtifacts/??_??_????_??_??_??*/
+
+/prediction_output/*.csv
+/prediction_logs/*.jsonl
+
+/database/*.db*
+/test-results/
+/playwright-report/

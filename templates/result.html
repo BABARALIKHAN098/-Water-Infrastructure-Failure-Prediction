@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Prediction result{% endblock %}
+{% block content %}<section id="result">
+{% set n=classes.index(row.predicted_label) %}
+<small>{{row.created_at.strftime('%d %b %Y · %H:%M UTC')}}</small>
+<h1>{{'Pump #'~row.input_json.id if row.input_json.id is not none else 'Prediction #'~row.id}}</h1>
+<div class="grid two"><article class="card">{{badge(row.predicted_label)}}<h1>{{'%.1f'|format(row.probabilities[n]*100)}}%</h1>
+<p>Estimated probability of the selected status</p>
+<h3>Suggested next step</h3><p>{{['Continue routine inspections and check for changes in flow.','Schedule a field inspection to identify repairs and check water flow.','Prioritize a field visit and confirm alternative water access.'][n]}}</p></article>
+<article class="card"><h3>Class probabilities</h3>{{bars(row.probabilities)}}<p>Decision weights may affect which status the model selects.</p></article></div>
+<p class="notice">This estimate supports maintenance planning. Confirm the pump’s condition on site.</p>
+{% if row.model_version == meta.model_version %}<article class="card"><h3>What influenced the estimate?</h3><p>Approximate SHAP contributions in percentage points compared with missing inputs.</p>
+<button class="secondary explain" data-record='{{row.input_json|tojson}}'>Show top features</button><div aria-live="polite"></div></article>{% endif %}
+<details class="card"><summary>Record and model details</summary><p>Version {{row.model_version}} · {{row.source}} · {{row.latency_ms|round(1)}} ms</p><p>Request {{row.request_id}}</p>{% for k,v in row.input_json.items() if v is not none %}<div class="between legend"><span>{{k.replace('_',' ')|capitalize}}</span><b>{{v}}</b></div>{% endfor %}</details>
+<div class="actions"><a class="btn" href="/predict-page">New prediction</a><a href="/history">View history</a></div></section>{% endblock %}

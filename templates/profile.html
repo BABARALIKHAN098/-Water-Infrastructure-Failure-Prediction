@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Profile{% endblock %}
+{% block content %}<h1>Profile</h1>
+{% if request.query_params.get('saved') %}<p role="status" class="notice">Your name was updated.</p>{% endif %}
+<div class="grid two"><article class="card"><h2>Account details</h2><form method="post" action="/profile">{{token()}}
+<label>Full name<input name="full_name" maxlength="100" required value="{{user.full_name}}" {% if user.role=='demo' %}disabled{% endif %}></label><label>Email address<input value="{{user.email}}" readonly></label>
+<p>Member since {{user.created_at.date()}}</p><p>Google · {{'Connected' if user.google_sub else 'Not connected'}}</p>
+{% if user.role!='demo' %}<button>Save changes</button>{% endif %}</form></article>
+<article class="card"><h2>Security</h2>{% if user.role=='demo' %}<p>Profile changes are unavailable in the demo.</p>{% else %}
+{% if user.password_hash %}<form action="/profile/password" method="post" data-confirm="Change your password and sign out on all devices?">{{token()}}<label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>{% set signup=true %}{% include 'password.html' %}<button>Change password</button></form>{% else %}<p>Manage your password through Google.</p>{% endif %}
+<hr><form method="post" action="/profile/logout-all" data-confirm="Sign out on every device, including this one?">{{token()}}<button class="secondary">Sign out on all devices</button></form>{% endif %}</article></div>
+<article class="card"><label>Theme<select id="preference"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></article>{% endblock %}

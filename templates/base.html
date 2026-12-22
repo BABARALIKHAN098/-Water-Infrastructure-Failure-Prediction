@@ -1,0 +1,36 @@
+{% macro icon(name) %}<i data-lucide="{{ name }}" aria-hidden="true"></i>{% endmacro %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro brand() %}<a class="brand" href="{{ '/dashboard' if user else '/' }}"><span>{{ icon('waves') }}</span>WaterPump <b>AI</b></a>{% endmacro %}
+{% macro theme() %}<button class="square theme" aria-label="Switch color theme">{{ icon('moon') }}{{ icon('sun') }}</button>{% endmacro %}
+{% macro demo() %}{% if settings.demo_enabled %}<form action="/demo" method="post">{{ token() }}<button class="secondary">{{ icon('play') }}Try the demo</button></form>{% endif %}{% endmacro %}
+{% macro badge(label) %}{% set n=classes.index(label) %}<span class="badge c{{n}}">{{icon(['circle-check','wrench','circle-x'][n])}}{{statuses[n]}}</span>{% endmacro %}
+{% macro bars(values) %}{% for v in values %}<div class="bar c{{loop.index0}}"><span>{{statuses[loop.index0]}}</span><strong>{{'%.1f'|format(v*100)}}%</strong><progress value="{{v}}" max="1">{{v}}</progress></div>{% endfor %}{% endmacro %}
+{% macro table(rows) %}{% if rows %}<div class="scroll"><table><thead><tr>{% for h in ['Pump ID','Region','Status','Probability','Source','Date (UTC)','Details'] %}<th>{{h}}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr><td>{{row.input_json.id if row.input_json.id is not none else '—'}}</td><td>{{row.input_json.region or '—'}}</td><td>{{badge(row.predicted_label)}}</td><td>{{'%.1f'|format(row.probabilities[classes.index(row.predicted_label)]*100)}}%</td><td>{{row.source|upper}}</td><td>{{row.created_at.strftime('%d %b %Y, %H:%M')}}</td><td><a class="details" href="/predictions/{{row.id}}">View</a></td></tr>{% endfor %}
+</tbody></table></div><dialog id="drawer"><button class="secondary" data-close>Close</button><div></div></dialog>
+{% else %}<div class="empty">{{icon('inbox')}}<h3>No matching predictions</h3><a href="/predict-page">Create a prediction</a></div>{% endif %}{% endmacro %}
+{% set path=request.url.path %}
+{% set private = user and path != '/' %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{csrf}}"><title>{% block title %}WaterPump AI{% endblock %} · Pump status</title>
+<script src="/static/theme.js"></script><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/vendor/lucide.js"></script>
+{% if path in ['/dashboard','/history'] or path.startswith('/batch/') %}<script defer src="/static/vendor/chart.js"></script>{% endif %}
+<script defer src="/static/app.js"></script></head>
+<body class="{{'workspace' if private else 'public'}}">
+{% if private %}
+<aside id="side">{{brand()}}<small>Workspace</small><nav>
+{% for url,label,symbol in [('/dashboard','Dashboard','layout-dashboard'),('/predict-page','New prediction','plus-circle'),('/batch','Batch upload','file-up'),('/history','History','history'),('/model','Model','chart-no-axes-combined'),('/profile','Profile','user-round')] %}
+<a href="{{url}}" {% if path.startswith(url) %}aria-current="page"{% endif %}>{{icon(symbol)}}{{label}}</a>{% endfor %}</nav>
+<div class="bottom"><p class="live">Model online</p><span>{{meta.model_name}} · {{meta.model_version[:8]}}</span>
+<form method="post" action="/logout">{{token()}}<button>{{icon('log-out')}}Sign out</button></form></div></aside>
+<header><button class="square menu" aria-label="Toggle menu" aria-controls="side" aria-expanded="false">{{icon('menu')}}</button>
+<span class="mobile-title">{{self.title()}}</span><span class="crumb">Workspace &nbsp; / &nbsp; <b>{{self.title()}}</b></span>{{theme()}}<a href="/profile" class="avatar" aria-label="Profile">{{user.full_name[0]|upper}}</a></header>
+{% else %}<header>{{brand()}}{{theme()}}{% if user %}<a href="/dashboard">Dashboard</a>{% else %}<a href="/login">Sign in</a><a class="btn" href="/signup">Sign up</a>{% endif %}</header>{% endif %}
+<main>
+{% if user and user.role=='demo' %}<p class="notice">Demo mode · Only this session can see these results. History resets daily at 00:00 UTC. Use sample data.</p>{% endif %}
+{% if error %}<p class="alert" role="alert">{{error}}</p>{% endif %}
+{% block content %}{% endblock %}</main>
+<footer>WaterPump AI · Model estimates support maintenance planning. Verify conditions in the field.</footer>
+<div role="status" id="toast" hidden></div></body></html>

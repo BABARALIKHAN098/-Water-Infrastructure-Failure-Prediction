@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}{{'Batch results' if job else 'History'}}{% endblock %}
+{% block content %}{% set q=request.query_params %}
+<div class="between"><h1>{{job.file_name if job else 'Prediction history'}}</h1>
+{% if job %}<a class="btn" href="/batch/{{job.id}}/download">{{icon('download')}}Download results</a>
+{% else %}<a class="btn secondary" href="/history/export?{{q}}">{{icon('download')}}Export CSV</a>{% endif %}</div>
+{% if job %}<article class="card"><h3>{{job.row_count}} pumps · {{job.status}}</h3>{% if job.status=='completed' %}{% include 'donut.html' %}{% else %}<p>{{job.error_message or 'Processing your file.'}}</p>{% endif %}</article>
+{% else %}
+<form class="card filters" method="get">
+<label>Search<input type="search" name="q" placeholder="Pump ID, region…" value="{{q.get('q','')}}"></label>
+{% for key,label,values in [('status','Status',classes),('source','Source',['form','csv','batch']),('sort','Sort by',['new','old','class'])] %}
+<label>{{label}}<select name="{{key}}">{% if key!='sort' %}<option value="">All</option>{% endif %}{% for v in values %}<option value="{{v}}" {% if q.get(key)==v %}selected{% endif %}>{{{'new':'Newest first','old':'Oldest first'}.get(v,v|capitalize)}}</option>{% endfor %}</select></label>{% endfor %}
+{% for k in ['start','end'] %}<label>{{k|capitalize}} date<input name="{{k}}" type="date" value="{{q.get(k,'')}}"></label>{% endfor %}
+<button>Apply filters</button><a href="/history">Clear filters</a></form>{% endif %}
+<article class="card"><h3>{{'{:,}'.format(totals|sum)}} predictions</h3>{{table(rows)}}
+<div class="between"><p>Page {{current}} of {{pages}}</p><div class="actions">{% if current>1 %}<a href="?{{request.url.include_query_params(p=current-1).query}}">Previous</a>{% endif %}{% if current<pages %}<a href="?{{request.url.include_query_params(p=current+1).query}}">Next →</a>{% endif %}</div></div></article>{% endblock %}
