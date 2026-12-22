@@ -229,3 +229,6 @@ artifacts/model_cache/
 artifacts/runs/
 artifacts/mlflow.db*
 pytest-cache-files-*/
+
+# Timestamped local runs (including raw split files).
+/[Aa]rtifacts/??_??_????_??_??_??*/

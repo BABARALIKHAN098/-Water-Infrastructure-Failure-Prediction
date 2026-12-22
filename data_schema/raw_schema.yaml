@@ -1,0 +1,51 @@
+columns:
+  amount_tsh: float64
+  date_recorded: datetime64[us]
+  funder: string
+  gps_height: int64
+  installer: string
+  longitude: float64
+  latitude: float64
+  wpt_name: string
+  num_private: int64
+  basin: string
+  subvillage: string
+  region: string
+  region_code: category
+  district_code: category
+  lga: string
+  ward: string
+  population: int64
+  public_meeting: string
+  recorded_by: string
+  scheme_management: string
+  scheme_name: string
+  permit: string
+  construction_year: int64
+  extraction_type: string
+  extraction_type_group: string
+  extraction_type_class: string
+  management: string
+  management_group: string
+  payment: string
+  payment_type: string
+  water_quality: string
+  quality_group: string
+  quantity: string
+  quantity_group: string
+  source: string
+  source_type: string
+  source_class: string
+  waterpoint_type: string
+  waterpoint_type_group: string
+optional_id: id
+target_column: status_group
+target_classes: [functional, functional needs repair, non functional]
+numeric_columns: [amount_tsh, gps_height, longitude, latitude, num_private, population, construction_year]
+integer_categories: [region_code, district_code]
+date_columns: [date_recorded]
+categorical_columns: [funder, installer, wpt_name, basin, subvillage, region, region_code, district_code,
+  lga, ward, public_meeting, recorded_by, scheme_management, scheme_name, permit,
+  extraction_type, extraction_type_group, extraction_type_class, management, management_group,
+  payment, payment_type, water_quality, quality_group, quantity, quantity_group, source,
+  source_type, source_class, waterpoint_type, waterpoint_type_group]

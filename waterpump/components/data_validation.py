@@ -58,8 +58,9 @@ class DataValidation:
                 if valid and self.schema["columns"][col] == "int8":
                     valid = s.dropna().isin([0, 1]).all()
             else:
-                valid = (is_string_dtype(s) or s.isna().all() or
-                         (col in ("public_meeting", "permit") and is_bool_dtype(s)))
+                valid = (is_string_dtype(s.dropna()) or s.isna().all() or
+                         (col in ("public_meeting", "permit") and
+                          s.dropna().isin([True, False]).all()))
             if not valid:
                 errors[col] = str(s.dtype)
         return result("Dtypes", not errors, f"{len(errors)} invalid: {errors}")
@@ -100,7 +101,7 @@ class DataValidation:
         for col in frame:
             if col in ("construction_year", "longitude", "population"):
                 count = pd.to_numeric(frame[col], errors="coerce").eq(0).sum()
-            elif is_string_dtype(frame[col]):
+            elif is_string_dtype(frame[col].dropna()) and frame[col].notna().any():
                 count = frame[col].str.strip().str.lower().isin(["unknown", "none", "", "0"]).sum()
             else:
                 continue

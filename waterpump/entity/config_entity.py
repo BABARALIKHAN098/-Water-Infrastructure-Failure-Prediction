@@ -71,3 +71,18 @@ class DataTransformationConfig:
         self.encoding = encoding
         self.use_smote = use_smote
         self.rare_limit = cfg.RARE_LIMIT
+
+
+class ModelTrainerConfig:
+    def __init__(self, pipeline_config):
+        self.run_dir = pipeline_config.artifact_dir
+        self.model_trainer_dir = self.run_dir / cfg.MODEL_TRAINER_DIR
+        self.trained_model_dir = self.model_trainer_dir / cfg.TRAINED_MODEL_DIR
+        self.trained_model_file_path = self.trained_model_dir / cfg.MODEL_FILE
+        self.reports = self.model_trainer_dir / "reports"
+        self.final_dir = Path("final_model")
+        self.expected_score = cfg.EXPECTED_SCORE
+        self.overfitting_limit = cfg.MAX_GAP
+        self.n_trials = cfg.OPTUNA_TRIALS
+        self.folds = cfg.CV_FOLDS
+        self.seed = cfg.RANDOM_SEED

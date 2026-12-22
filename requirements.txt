@@ -26,6 +26,7 @@ shap
 
 # Experiment tracking and data versioning
 mlflow
+dagshub
 dvc
 
 # Monitoring

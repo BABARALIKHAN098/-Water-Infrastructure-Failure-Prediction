@@ -48,3 +48,14 @@ RARE_LIMIT = 10
 ONE_HOT_LIMIT = 15
 NUMERIC_IMPUTATION = "median"
 TEXT_FILL = "unknown"
+
+RAW_SCHEMA_FILE = Path("data_schema/raw_schema.yaml")
+MODEL_TRAINER_DIR = "model_trainer"
+TRAINED_MODEL_DIR = "trained_model"
+MODEL_FILE = "model.pkl"
+EXPERIMENT = "pump-status"
+REGISTRY_NAME = "waterpump-status"
+EXPECTED_SCORE = 0.70
+MAX_GAP = 0.15
+CV_FOLDS = 5
+OPTUNA_TRIALS = 30
