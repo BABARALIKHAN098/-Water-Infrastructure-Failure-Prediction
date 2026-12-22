@@ -26,7 +26,8 @@ Alternatively, configure the three matching repository secrets and manually disp
 
 - The pipeline uses the raw CSVs under `Pump_Data/raw`. The labeled 20% split supports model selection. The unlabeled competition rows never enter model fitting.
 - Training arrays contain original rows only. The trainer refits preprocessing on each fitting fold. Voting selects members by CV, and stacking trains its logistic meta-model from out-of-fold predictions.
-- Expect 15 candidate runs, one tuning parent with 30 child trials and one final run in `pump-status`. Trial zero is the baseline. The decision uses validation macro F1, repair recall and prediction time in that order.
+- Expect one setup run, 15 candidate runs, one tuning parent with 30 child trials and one final run in `pump-status`. Check the setup run's `step` tag for early failures. Trial zero is the baseline. The decision uses validation macro F1, repair recall and prediction time in that order.
+- Runs tagged `stage=historical_notebook` came from the original notebook's SQLite store. To resume that import, run `python scripts/sync_notebook_runs.py`. It matches by source run ID and verifies remote values before counting a run as imported.
 - A validation macro F1 below 0.70 or a training minus validation gap above 0.15 blocks publication. Find the reason in `logs/waterpump.log` and `Artifacts/<timestamp>/model_trainer/reports/metrics.json`. A backend failure can occur before that file exists.
 - Selection metrics describe the pre-refit model. The published model learns from all original labeled records. Its SHAP plots explain class probabilities before decision weighting.
 - Registry version checks and local prediction parity must pass before replacing the existing local bundle. Load only artifacts from trusted runs.

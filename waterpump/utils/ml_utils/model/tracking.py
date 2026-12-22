@@ -29,7 +29,6 @@ def configure_tracking():
     mlflow.set_tracking_uri(uri)
     mlflow.set_registry_uri(uri)
     mlflow.set_experiment(cfg.EXPERIMENT)
-    mlflow.MlflowClient().search_registered_models(max_results=1)
     return mlflow
 
 

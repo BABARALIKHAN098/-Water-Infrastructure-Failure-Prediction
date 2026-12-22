@@ -120,7 +120,22 @@ def test_local_training(tmp_path, monkeypatch):
     result = component.initiate_model_trainer()
     report = json.loads(result.metrics_file_path.read_text())
     assert report["passed"] and len(report["comparison"]) == 5
-    assert len(mlflow.search_runs(experiment_ids=[experiment_id])) == 9
+    runs = mlflow.search_runs(experiment_ids=[experiment_id])
+    assert len(runs) == 10
+    setup = runs[runs["tags.stage"] == "setup"].iloc[0]
+    assert setup["tags.step"] == "complete"
+    assert setup["params.folds"] == "2"
+    assert 0 <= setup["metrics.cv_macro_f1_Voting"] <= 1
     assert len(list(component.plots.glob("shap_*.png"))) == 6
     bundle = load_object(component.config.final_dir / "model.pkl")
     assert bundle.predict(component.valid.iloc[0].to_dict())[0] == "functional"
+
+    def blocked():
+        raise RuntimeError("backend unavailable")
+
+    monkeypatch.setattr(component, "preflight", blocked)
+    with pytest.raises(WaterPumpException, match="backend unavailable"):
+        component.initiate_model_trainer()
+    failed = mlflow.search_runs(experiment_ids=[experiment_id], filter_string="attributes.status = 'FAILED'")
+    assert len(failed) == 1
+    assert failed.iloc[0]["tags.step"] == "backend_preflight"

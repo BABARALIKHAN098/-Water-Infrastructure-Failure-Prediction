@@ -130,6 +130,8 @@ class ModelTrainer:
         write_json(self.config.model_trainer_dir / "folds.json",
                    [fold.indices.tolist() for fold in self.folds])
         self.scores = prepare_ensembles(self.full, self.folds, MODEL_SPECS)
+        self.ml.log_metrics({f"cv_macro_f1_{name}": float(np.mean(scores))
+                             for name, scores in self.scores.items()})
         self.log.info("Voting members by CV: %s", self.full.leaders)
         # Every outer fold selects members and creates meta-features on its own rows.
         for fold in self.folds:
@@ -139,6 +141,7 @@ class ModelTrainer:
             prepare_ensembles(fold, inner, MODEL_SPECS)
         for name in ENSEMBLES:
             self.scores[name] = cross_validate(name, self.folds, {})
+            self.ml.log_metric(f"cv_macro_f1_{name}", float(np.mean(self.scores[name])))
 
     @logged_step
     def evaluate(self, name, params, scores):
@@ -333,10 +336,24 @@ class ModelTrainer:
 
     @logged_step
     def initiate_model_trainer(self) -> ModelTrainerArtifact:
-        self.preflight()
-        self.load_training_data()
         self.ml = configure_tracking()
-        self.prepare_comparison()
+        # Make setup visible even when a native backend fails before the first fit.
+        with self.ml.start_run(run_name="Training setup", tags={**self.tags, "stage": "setup"}):
+            self.ml.log_params({"seed": self.config.seed, "folds": self.config.folds,
+                                "optuna_trials": self.config.n_trials,
+                                "expected_score": self.config.expected_score,
+                                "gap_limit": self.config.overfitting_limit,
+                                "candidates": ", ".join(MODEL_SPECS)})
+            self.ml.set_tag("step", "backend_preflight")
+            self.preflight()
+            self.ml.set_tag("step", "input_checks")
+            self.load_training_data()
+            self.ml.set_tag("data_sha256", self.tags["data_sha256"])
+            self.ml.log_params({"train_rows": len(self.full.y), "validation_rows": len(self.full.truth),
+                                "features": self.full.train.shape[1]})
+            self.ml.set_tag("step", "cross_validation")
+            self.prepare_comparison()
+            self.ml.set_tag("step", "complete")
         self.compare()
         self.tune()
         return self.finalize()
