@@ -1,0 +1,70 @@
+columns:
+  amount_tsh: float64
+  date_recorded: datetime64[us]
+  funder: string
+  gps_height: float64
+  installer: string
+  longitude: float64
+  latitude: float64
+  num_private: float64
+  basin: string
+  region: string
+  region_code: category
+  district_code: category
+  lga: string
+  ward: string
+  population: float64
+  public_meeting: string
+  scheme_management: string
+  permit: string
+  construction_year: float64
+  extraction_type: string
+  management: string
+  payment: string
+  water_quality: string
+  quantity: string
+  source: string
+  waterpoint_type: string
+  population_missing: int8
+  construction_year_missing: int8
+  amount_tsh_zero: int8
+  pump_age: float64
+target:
+  status_group: str
+target_column: status_group
+target_classes: [functional, functional needs repair, non functional]
+# These nominal codes are serialized as integers in the cleaned CSV.
+integer_categories: [region_code, district_code]
+optional_id: id
+numeric_columns:
+  - amount_tsh
+  - gps_height
+  - longitude
+  - latitude
+  - num_private
+  - population
+  - construction_year
+  - population_missing
+  - construction_year_missing
+  - amount_tsh_zero
+  - pump_age
+categorical_columns:
+  - funder
+  - installer
+  - basin
+  - region
+  - region_code
+  - district_code
+  - lga
+  - ward
+  - public_meeting
+  - scheme_management
+  - permit
+  - extraction_type
+  - management
+  - payment
+  - water_quality
+  - quantity
+  - source
+  - waterpoint_type
+date_columns: [date_recorded]

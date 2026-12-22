@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+logs/
+
+# Local notebook packages and training checkpoints
+.model-deps/
+artifacts/model_cache/
+artifacts/runs/
+artifacts/mlflow.db*
+pytest-cache-files-*/

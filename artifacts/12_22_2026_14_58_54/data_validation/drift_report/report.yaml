@@ -1,0 +1,130 @@
+columns:
+  amount_tsh:
+    method: ks
+    p_value: 0.8605598646398216
+    drift_status: false
+  date_recorded:
+    method: ks
+    p_value: 0.884325051642475
+    drift_status: false
+  funder:
+    method: chi_square
+    p_value: 0.5120799831011347
+    drift_status: false
+  gps_height:
+    method: ks
+    p_value: 0.9624761706636675
+    drift_status: false
+  installer:
+    method: chi_square
+    p_value: 0.3698073166751501
+    drift_status: false
+  longitude:
+    method: ks
+    p_value: 0.729524387534288
+    drift_status: false
+  latitude:
+    method: ks
+    p_value: 0.5148185132880889
+    drift_status: false
+  num_private:
+    method: ks
+    p_value: 0.9999999999698388
+    drift_status: false
+  basin:
+    method: chi_square
+    p_value: 0.29093498279373414
+    drift_status: false
+  region:
+    method: chi_square
+    p_value: 0.8677534754501625
+    drift_status: false
+  region_code:
+    method: chi_square
+    p_value: 0.9426176996044588
+    drift_status: false
+  district_code:
+    method: chi_square
+    p_value: 0.9047018252870935
+    drift_status: false
+  lga:
+    method: chi_square
+    p_value: 0.8906693342913475
+    drift_status: false
+  ward:
+    method: chi_square
+    p_value: 0.7530805794784046
+    drift_status: false
+  population:
+    method: ks
+    p_value: 0.48897094534006114
+    drift_status: false
+  public_meeting:
+    method: chi_square
+    p_value: 0.5604652004721711
+    drift_status: false
+  scheme_management:
+    method: chi_square
+    p_value: 0.4205021084681404
+    drift_status: false
+  permit:
+    method: chi_square
+    p_value: 0.9609620545495621
+    drift_status: false
+  construction_year:
+    method: ks
+    p_value: 0.8632963901944747
+    drift_status: false
+  extraction_type:
+    method: chi_square
+    p_value: 0.5541737788341664
+    drift_status: false
+  management:
+    method: chi_square
+    p_value: 0.8850315925369825
+    drift_status: false
+  payment:
+    method: chi_square
+    p_value: 0.34569048311032574
+    drift_status: false
+  water_quality:
+    method: chi_square
+    p_value: 0.6179845941043378
+    drift_status: false
+  quantity:
+    method: chi_square
+    p_value: 0.13719829677449058
+    drift_status: false
+  source:
+    method: chi_square
+    p_value: 0.12136412062868882
+    drift_status: false
+  waterpoint_type:
+    method: chi_square
+    p_value: 0.7764065338840691
+    drift_status: false
+  population_missing:
+    method: ks
+    p_value: 0.9972238006906448
+    drift_status: false
+  construction_year_missing:
+    method: ks
+    p_value: 0.9523021318354397
+    drift_status: false
+  amount_tsh_zero:
+    method: ks
+    p_value: 0.9774513499758096
+    drift_status: false
+  pump_age:
+    method: ks
+    p_value: 0.7629138758491305
+    drift_status: false
+  status_group:
+    method: chi_square
+    p_value: 0.9998748350828411
+    drift_status: false
+summary:
+  threshold: 0.05
+  drifted_count: 0
+  drifted_columns: []
+  skipped_columns: []

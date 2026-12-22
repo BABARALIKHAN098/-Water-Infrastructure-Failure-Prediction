@@ -1,0 +1,51 @@
+# Data and numerics
+numpy
+pandas
+scipy
+pyyaml
+dill
+
+# Plots and EDA
+matplotlib
+seaborn
+plotly
+ydata-profiling
+# ydata-profiling imports pkg_resources.
+setuptools>=80,<81
+
+# Machine learning
+# Match the serialized model in artifacts/model.pkl.
+scikit-learn==1.9.0
+joblib
+xgboost
+lightgbm
+catboost
+imbalanced-learn
+optuna
+shap
+
+# Experiment tracking and data versioning
+mlflow
+dvc
+
+# Monitoring
+evidently
+
+# API and app
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+jinja2
+python-dotenv
+
+# Notebook
+ipykernel
+jupyter
+
+# Testing
+pytest
+httpx
+
+# Install the local package (keep this line last)
+-e .
