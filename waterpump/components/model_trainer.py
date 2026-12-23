@@ -331,7 +331,9 @@ class ModelTrainer:
             write_json(metrics, report)
             self.ml.log_artifacts(str(self.reports), artifact_path="reports")
             self.ml.set_tag("registry_version", version)
+        from waterpump.model_versions import runtime_versions
         write_json(c.trained_model_dir / "metadata.json", {
+            **runtime_versions(),
             "model_name": self.winner, "model_version": str(version),
             "training_date": datetime.now(timezone.utc).isoformat(),
             "validation_macro_f1": row["macro_f1"],

@@ -4,16 +4,19 @@ import numpy as np
 import pandas as pd
 
 from waterpump.constant.serving import CLASSES
+from waterpump.model_versions import validate_versions
 from waterpump.utils.main_utils.utils import logged_step
 
 
 class PredictionPipeline:
     @logged_step
     def __init__(self, directory):
-        for name in ("model", "preprocessor", "label_encoder", "metadata"):
-            path = directory / (name + (".json" if name == "metadata" else ".pkl"))
+        self.metadata = json.loads((directory / "metadata.json").read_text())
+        validate_versions(self.metadata)
+        for name in ("model", "preprocessor", "label_encoder"):
+            path = directory / (name + ".pkl")
             try:
-                value = json.loads(path.read_text()) if name == "metadata" else joblib.load(path)
+                value = joblib.load(path)
                 setattr(self, name, value)
             except Exception as exc:
                 raise ValueError(f"Cannot load {path}") from exc

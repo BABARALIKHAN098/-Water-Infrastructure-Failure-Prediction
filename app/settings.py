@@ -6,7 +6,7 @@ from waterpump.constant.serving import MAX_RECORDS
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", protected_namespaces=())
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True, protected_namespaces=())
     model_dir: Path = Path("final_model")
     log_level: str = "INFO"
     max_batch_size: int = Field(MAX_RECORDS, ge=1, le=MAX_RECORDS)
@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     session_secret: SecretStr = SecretStr("")
     session_expire_days: int = Field(7, ge=1)
     remember_me_days: int = Field(30, ge=1)
-    cookie_secure: bool = False
+    cookie_secure: bool = Field(default_factory=lambda data: data["app_env"].lower() == "production")
     demo_enabled: bool = True
     demo_password: SecretStr = SecretStr("")
     google_client_id: str = ""

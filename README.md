@@ -9,7 +9,7 @@ or is non functional. Use the results to prioritize inspections. Confirm conditi
 
 ## Start locally
 
-Use Python 3.12 in the project environment. Install the requirements from the repository root.
+Use Python 3.14.6 and `requirements-serve.txt` for the bundled model. See [Docker instructions](docs/docker.md). Use Python 3.12 for the separate development environment. Install the requirements from the repository root.
 For a fresh checkout, copy `.env.example` to `.env` if the file does not already exist.
 Generate two independent random values with `python -c "import secrets; print(secrets.token_urlsafe(36))"`
 and set SESSION_SECRET and DEMO_PASSWORD privately. A session secret of at least 32 characters

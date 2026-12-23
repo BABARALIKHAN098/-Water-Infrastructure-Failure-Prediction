@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    image: waterpump-api:1.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env.serve
+    volumes:
+      - waterpump_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  waterpump_data:

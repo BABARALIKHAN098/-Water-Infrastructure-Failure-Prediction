@@ -95,6 +95,7 @@ def test_csv(client):
 def test_missing_or_corrupt():
     root = Path("logs") / uuid4().hex
     root.mkdir(parents=True)
+    (root / "metadata.json").write_bytes(Path("final_model/metadata.json").read_bytes())
     for broken in (False, True):
         if broken:
             (root / "model.pkl").write_bytes(b"invalid")
@@ -102,6 +103,7 @@ def test_missing_or_corrupt():
             with TestClient(create_app(Settings(model_dir=root))):
                 pytest.fail("started with invalid model")
     (root / "model.pkl").unlink()
+    (root / "metadata.json").unlink()
     root.rmdir()
 
 

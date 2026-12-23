@@ -95,6 +95,8 @@ def connect(url):
     if sqlite:
         @event.listens_for(engine, "connect")
         def enable_keys(connection, _):
+            connection.execute("PRAGMA busy_timeout=30000")
+            connection.execute("PRAGMA journal_mode=WAL").fetchone()
             connection.execute("PRAGMA foreign_keys=ON")
     return engine
 

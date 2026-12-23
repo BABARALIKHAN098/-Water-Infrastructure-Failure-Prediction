@@ -91,7 +91,8 @@ async def lifespan(app):
     state.dummy = passwords.hash(token_urlsafe(32))
     state.google = auth.google_client(settings)
     try:
-        seed(state)
+        if os.environ.get("WATERPUMP_SEEDED") != "1":
+            seed(state)
     except Exception:
         state.db_engine.dispose()
         raise
@@ -134,7 +135,7 @@ def create_app(settings=None):
     api.middleware("http")(monitor)
     api.add_middleware(SessionMiddleware, secret_key=secret, session_cookie="waterpump_session",
                        max_age=max(settings.session_expire_days, settings.remember_me_days)*86400,
-                       same_site="lax", https_only=settings.production or settings.cookie_secure)
+                       same_site="lax", https_only=settings.cookie_secure)
     secured = [Depends(authorize)]
 
     @api.exception_handler(StarletteHTTPException)
