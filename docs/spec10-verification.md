@@ -19,13 +19,15 @@ the serving image and model unchanged.
 
 - Actionlint 1.7.12 initially exited 1. Lines 47 and 91 passed
   `allowed-account-ids` to `aws-actions/configure-aws-credentials@v4`,
-  which lacks that input. Both jobs now use v6 with the same account
-  restriction. The rerun exited 0 with no output.
+  which lacks that input. The initial fix moved both jobs to v6.
+  The follow-up removed both account restrictions at the operator's
+  request. Both steps remain on v6 and no longer check the caller's
+  account against an allowlist. Actionlint exited 0 with no output.
 - On Python 3.14.6 the full suite passed with 45 tests and five warnings
-  in 176.59 seconds. The temporary source copy excluded raw training
+  in 159.09 seconds on the follow-up run. The temporary source copy excluded raw training
   data, historical artifacts and private environment files.
-- Docker built `waterpump-api:spec11` in 42.21 seconds. Image ID prefix
-  `d4cef3a05782`, size 1,481,718,851 bytes. Docker reported healthy and
+- Docker rebuilt `waterpump-api:spec11` with image ID prefix
+  `b9cc6a4a66e8`. Docker reported healthy and
   `http://127.0.0.1:18011/health` returned HTTP 200 with status ok.
   The test container was stopped and its removal verified.
 - Deleted the untracked IAM draft without staging it. The five-file

@@ -44,7 +44,6 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
-          allowed-account-ids: "928967252458"
       - id: login
         uses: aws-actions/amazon-ecr-login@v2
       - name: Publish commit image
@@ -88,7 +87,6 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ secrets.AWS_REGION }}
-          allowed-account-ids: "928967252458"
       - name: Allow this runner to connect
         if: steps.head.outputs.sha == github.sha
         id: ssh
