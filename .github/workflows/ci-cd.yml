@@ -1,6 +1,8 @@
 name: ci-cd
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
 
@@ -30,6 +32,7 @@ jobs:
       - run: bash -n scripts/deploy.sh
 
   build-and-push:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     outputs:
       image_sha: ${{ steps.publish.outputs.image_sha }}
@@ -60,6 +63,7 @@ jobs:
           echo "image_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build-and-push
     runs-on: ubuntu-latest
     timeout-minutes: 15
