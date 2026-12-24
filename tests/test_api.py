@@ -85,8 +85,13 @@ def test_csv(client):
     rows = list(csv.DictReader(io.StringIO(response.text)))
     assert [r["id"] for r in rows] == list("1234")
     assert all(r["predicted"] in CLASSES for r in rows)
-    with open("Pump_Data/raw/test.csv") as sample:
-        assert upload(sample.readline() + sample.readline()).is_success
+    sample = (Path(__file__).parent / "fixtures/sample_input.csv").read_text()
+    expected = [r["id"] for r in csv.DictReader(io.StringIO(sample))]
+    response = upload(sample)
+    assert response.is_success
+    predictions = list(csv.DictReader(io.StringIO(response.text)))
+    assert [r["id"] for r in predictions] == expected
+    assert all(r["predicted"] in CLASSES for r in predictions)
     assert upload("bad\n1").status_code == 422
     assert upload("population\nx").status_code == 422
     assert upload("x" * 1048577).status_code == 413

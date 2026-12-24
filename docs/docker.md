@@ -2,8 +2,7 @@
 
 Use Docker Desktop with Linux containers on x86-64. The notebook bundle uses Python 3.14.6.
 Its pins come from the Anaconda notebook environment plus .model-deps, matching
-notebooks/requirements-model.txt. The separate Python 3.12 development environment
-cannot serve this release. The API computes permutation contributions with NumPy.
+notebooks/requirements-model.txt. CI and training also use Python 3.14.6. The API computes permutation contributions with NumPy.
 SHAP is used for training reports only.
 
 ## Local configuration
@@ -53,7 +52,7 @@ The named volume preserves users, prediction logs and CSV files across recreatio
 Adding -v deletes that volume. Back up /app/data before changing database versions.
 
 The entrypoint validates versions and secrets, initializes a fresh metrics directory,
-migrates the database and seeds reserved identities once before launching two workers.
+migrates the database and seeds reserved identities once before launching one worker.
 SQLite WAL and a 30-second busy timeout reduce contention. SQLite still serializes
 writes. Move to PostgreSQL with a matching driver before scaling write traffic.
 
@@ -77,9 +76,28 @@ credential markers and environment files across layers. Keep enough temporary
 disk space for a saved image. Target at most 1.5 GB.
 
 The original desktop parity fixture is in scripts/test_container.py. Refresh it
-from the training environment whenever the model version changes. For browser
-coverage, use requirements-web-test.txt with Chromium and set WEB_TEST_URL to
-http://localhost:8000 before running `python -m pytest tests/test_ui.py`.
+from the training environment whenever the model version changes. The browser test starts a disposable local server unless WEB_TEST_URL
+points to a separate test instance.
+
+## Local release checks
+
+Use Python 3.14.6 in a clean checkout without Pump_Data. Install the test
+dependencies and browser, then run each check in order. Stop on any failure.
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
+python -m pytest -q
+docker build -t waterpump-api:local .
+python -m scripts.test_container --local
+```
+
+For the last step, supply a private .env.serve with the settings above.
+Keep port 8000 free and reserve the name waterpump-spec9 for testing.
+The script creates and replaces that container using the named volume
+waterpump-spec9-data. It leaves the replacement and its test account in
+place for inspection. Stop and remove the test container before restarting
+another service on port 8000.
 
 For a model release, export in the training environment, review metadata and
 update serving pins and the base Python version together. Build a new version

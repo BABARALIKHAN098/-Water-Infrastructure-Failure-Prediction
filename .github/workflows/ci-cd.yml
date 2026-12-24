@@ -1,0 +1,129 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MPLBACKEND: Agg
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.6"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q
+      - run: bash -n scripts/deploy.sh
+
+  build-and-push:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          allowed-account-ids: "928967252458"
+      - id: login
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Publish commit image
+        env:
+          REGISTRY: ${{ steps.login.outputs.registry }}
+          REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          [[ "$AWS_REGION" == us-east-1 && "$REPOSITORY" == whatpumpapi ]]
+          image="$REGISTRY/$REPOSITORY:$GITHUB_SHA"
+          docker build -t "$image" .
+          docker push "$image"
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: waterpump-ec2
+      cancel-in-progress: false
+    env:
+      GROUP_ID: ${{ secrets.EC2_SECURITY_GROUP_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Skip superseded commits
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - if: steps.head.outputs.sha == github.sha
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          allowed-account-ids: "928967252458"
+      - name: Allow this runner to connect
+        if: steps.head.outputs.sha == github.sha
+        id: ssh
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          LOGIN: ${{ secrets.EC2_USER }}
+          KEY: ${{ secrets.EC2_SSH_KEY }}
+          FINGERPRINT: ${{ secrets.EC2_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          : "${HOST:?}" "${LOGIN:?}" "${KEY:?}" "${FINGERPRINT:?}" "${GROUP_ID:?}"
+          ip=$(curl -4fsS --max-time 10 https://checkip.amazonaws.com)
+          [[ "$ip" =~ ^[0-9.]+$ ]]
+          rule=$(aws ec2 authorize-security-group-ingress --group-id "$GROUP_ID" \
+            --protocol tcp --port 22 --cidr "$ip/32" \
+            --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)
+          echo "rule=$rule" >> "$GITHUB_OUTPUT"
+      - name: Deploy over SSH
+        if: steps.ssh.outputs.rule != ''
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          LOGIN: ${{ secrets.EC2_USER }}
+          KEY: ${{ secrets.EC2_SSH_KEY }}
+          FINGERPRINT: ${{ secrets.EC2_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -f "$dir/key" "$dir/hosts"; rmdir "$dir"' EXIT
+          printf '%s\n' "$KEY" | tr -d '\r' > "$dir/key"
+          for attempt in {1..5}; do
+            ssh-keyscan -T 5 -t ed25519 "$HOST" > "$dir/hosts" 2>/dev/null && break
+            sleep 3
+          done
+          [[ $(ssh-keygen -lf "$dir/hosts" | awk '{print $2}') == "$FINGERPRINT" ]]
+          ssh -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$dir/hosts" -i "$dir/key" "$LOGIN@$HOST" \
+            "bash -s -- $GITHUB_SHA" < scripts/deploy.sh
+          curl -fsS --max-time 10 "http://$HOST:8000/health" | jq -e '.status == "ok"'
+      - name: Revoke runner SSH access
+        if: always() && steps.ssh.outputs.rule != ''
+        env:
+          RULE: ${{ steps.ssh.outputs.rule }}
+        run: aws ec2 revoke-security-group-ingress --group-id "$GROUP_ID" --security-group-rule-ids "$RULE"

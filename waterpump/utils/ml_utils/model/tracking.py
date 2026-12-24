@@ -3,7 +3,7 @@ import os
 import shutil
 from time import sleep
 from hashlib import sha256
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -40,6 +40,10 @@ def register_bundle(mlflow, bundle, sample):
     from tempfile import TemporaryDirectory
     libraries = ["scikit-learn", "pandas", "numpy", "joblib", "imbalanced-learn",
                  "scipy", "pyyaml", "xgboost", "catboost", "lightgbm", "mlflow"]
+    try:
+        version("xgboost")
+    except PackageNotFoundError:
+        libraries[libraries.index("xgboost")] = "xgboost-cpu"
     requirements = [f"{k}=={version(k)}" for k in libraries]
     with TemporaryDirectory() as temp:
         path = Path(temp) / "model"

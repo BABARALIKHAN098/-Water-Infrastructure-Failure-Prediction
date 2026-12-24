@@ -27,3 +27,9 @@
 **/*.sqlite*
 **/*.pem
 **/*.key
+
+Pump_Data/
+.env
+.env.*
+*.pem
+*.key

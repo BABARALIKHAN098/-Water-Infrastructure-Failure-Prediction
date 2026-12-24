@@ -9,7 +9,7 @@ or is non functional. Use the results to prioritize inspections. Confirm conditi
 
 ## Start locally
 
-Use Python 3.14.6 and `requirements-serve.txt` for the bundled model. See [Docker instructions](docs/docker.md). Use Python 3.12 for the separate development environment. Install the requirements from the repository root.
+Use Python 3.14.6 and `requirements-serve.txt` for the bundled model. See [Docker instructions](docs/docker.md). Use the same Python version with requirements-test.txt for the full test suite. Install the requirements from the repository root.
 For a fresh checkout, copy `.env.example` to `.env` if the file does not already exist.
 Generate two independent random values with `python -c "import secrets; print(secrets.token_urlsafe(36))"`
 and set SESSION_SECRET and DEMO_PASSWORD privately. A session secret of at least 32 characters
@@ -104,7 +104,7 @@ time until response headers. Protect and periodically clean prediction_output an
 prediction_logs, which contain raw records. JSONL logs rotate daily per worker in UTC.
 
 Run `python -m pytest tests/test_api.py -q` for serving checks.
-For production use `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-access-log`.
+For production use `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log`.
 Set PROMETHEUS_MULTIPROC_DIR to a fresh empty writable directory before launching
 multiple workers so GET /metrics aggregates their counters and latency histograms.
 
@@ -119,3 +119,7 @@ and PREDICTION_OUTPUT_DIR, applying migrations to that database first. Enable de
 Set WEB_TEST_URL to its base URL without a trailing slash, then run
 `python -m pytest tests/test_ui.py -q`. This test creates a temporary user and demo
 predictions. The Google callback tests use mocked identity claims.
+
+## Automated EC2 deployment
+
+See [Spec 8 deployment and recovery](docs/deployment.md) for setup, checks and rollback.

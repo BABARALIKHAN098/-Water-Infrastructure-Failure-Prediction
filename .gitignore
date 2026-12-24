@@ -240,3 +240,10 @@ pytest-cache-files-*/
 /database/*.db*
 /test-results/
 /playwright-report/
+
+Pump_Data/raw/
+*.pem
+*.key
+.env.*
+!.env.example
+!.env.serve.example

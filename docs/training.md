@@ -1,6 +1,6 @@
 # Running pump model training
 
-Use Python 3.12 in a separate training environment. The profiling notebook and DagsHub client depend on different versions of dacite. Keep the training runner isolated from the notebook environment.
+Use Python 3.14.6. Training uses MLflow to connect to DagsHub. Keep the training runner isolated from the notebook environment.
 
 ## Local checks
 
@@ -9,7 +9,7 @@ From the repository root, with the training environment active, run
 ```sh
 python -m pip install -r requirements-trainer.txt
 python -m pip check
-python -m pytest -q tests
+python -m pytest -q tests/test_data_*.py tests/test_model_trainer.py
 ```
 
 The integration test uses synthetic data, five candidates, two folds, two Optuna trials, a temporary SQLite MLflow server and a temporary release directory. It never needs DagsHub credentials.

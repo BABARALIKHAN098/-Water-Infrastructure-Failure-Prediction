@@ -25,12 +25,21 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14.6"
           cache: pip
           cache-dependency-path: requirements-trainer.txt
       - run: python -m pip install -r requirements-trainer.txt
       - run: python -m pip check
-      - run: python -m pytest -q tests
+      - run: python -m pytest -q tests/test_data_*.py tests/test_model_trainer.py
+      # Restore the last tracked dataset only for manual training.
+      - uses: actions/checkout@v4
+        with:
+          ref: 36b90547d392032e5af83f6d7c631de7c6271727
+          sparse-checkout: Pump_Data/raw
+          sparse-checkout-cone-mode: false
+          path: training-input
+          persist-credentials: false
+      - run: mkdir -p Pump_Data && mv training-input/Pump_Data/raw Pump_Data/
       - name: Train and register on DagsHub
         env:
           MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
