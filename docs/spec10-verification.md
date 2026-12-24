@@ -26,11 +26,12 @@ the serving image and model unchanged.
 - On Python 3.14.6 the full suite passed with 45 tests and five warnings
   in 159.09 seconds on the follow-up run. The temporary source copy excluded raw training
   data, historical artifacts and private environment files.
-- Docker rebuilt `waterpump-api:spec11` with image ID prefix
-  `b9cc6a4a66e8`. Docker reported healthy and
+- The A3 rerun rebuilt `waterpump-api:spec11` from commit `5e7cdf1` with
+  image ID prefix `370eebe84654`. The container used the local serving
+  environment file. Docker reported healthy and
   `http://127.0.0.1:18011/health` returned HTTP 200 with status ok.
   The test container was stopped and its removal verified.
-- Deleted the untracked IAM draft without staging it. The five-file
+- Confirmed the previously deleted IAM draft remains absent. The five-file
   release diff against main had zero matches for known local secrets,
   common credential patterns and private key or environment file paths.
   This scan excludes historical commits and may miss unknown credentials.
