@@ -15,6 +15,26 @@ the serving image and model unchanged.
 - Five mocked deployment tests passed, covering first start, upgrade,
   rollback, unhealthy first start and failed pull. No live AWS calls were made.
 
+## Spec 11 release checks, 2026-12-24
+
+- Actionlint 1.7.12 initially exited 1. Lines 47 and 91 passed
+  `allowed-account-ids` to `aws-actions/configure-aws-credentials@v4`,
+  which lacks that input. Both jobs now use v6 with the same account
+  restriction. The rerun exited 0 with no output.
+- On Python 3.14.6 the full suite passed with 45 tests and five warnings
+  in 176.59 seconds. The temporary source copy excluded raw training
+  data, historical artifacts and private environment files.
+- Docker built `waterpump-api:spec11` in 42.21 seconds. Image ID prefix
+  `d4cef3a05782`, size 1,481,718,851 bytes. Docker reported healthy and
+  `http://127.0.0.1:18011/health` returned HTTP 200 with status ok.
+  The test container was stopped and its removal verified.
+- Deleted the untracked IAM draft without staging it. The five-file
+  release diff against main had zero matches for known local secrets,
+  common credential patterns and private key or environment file paths.
+  This scan excludes historical commits and may miss unknown credentials.
+
 Human approval is pending. The earlier main run failed at ECR authorization.
-Confirm IAM access before merging. The two live deployments, remote health,
-SSH rule removal and persistence checks remain pending.
+The operator reported updating permissions. Verify both policies, the EC2
+instance, host address and personal SSH rule before approving the merge.
+No AWS access was used for these local checks. Both live deployments,
+remote health, SSH rule removal and persistence checks remain pending.
