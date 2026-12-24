@@ -1,33 +1,110 @@
 # WaterPump AI
 
-WaterPump AI estimates whether a Tanzanian water point is functional, needs repair
-or is non functional. Use the results to prioritize inspections. Confirm conditions on site.
+WaterPump AI helps maintenance teams prioritize inspections of water points in Tanzania.
+Enter a single field record or upload a CSV to estimate whether each pump is **functional**,
+**needs repair**, or is **non functional**. Confirm the condition on site before scheduling repairs.
 
-![Dashboard with demo predictions](docs/dashboard.png)
+[Quick start](#quick-start) · [API](#prediction-api) · [Training](docs/training.md) · [Docker](docs/docker.md) · [EC2 deployment](docs/deployment.md)
 
-[Landing page](docs/landing.png) | [Mobile dashboard in dark mode](docs/dashboard-mobile.png)
+![Prediction history showing a pump in Kigoma, status and date filters, and CSV export](project-ui-screenshot/Screenshot%202026-12-24%20174323.png)
 
-## Start locally
+## From field record to inspection
 
-Use Python 3.14.6 and `requirements-serve.txt` for the bundled model. See [Docker instructions](docs/docker.md). Use the same Python version with requirements-test.txt for the full test suite. Install the requirements from the repository root.
-For a fresh checkout, copy `.env.example` to `.env` if the file does not already exist.
-Generate two independent random values with `python -c "import secrets; print(secrets.token_urlsafe(36))"`
-and set SESSION_SECRET and DEMO_PASSWORD privately. A session secret of at least 32 characters
-is required. Keep secrets in the environment or the ignored local file. Leave the tracking
-credentials empty for inference.
+1. **Enter observations.** In **New prediction**, enter the location and available measurements. Leave unknown values blank. For multiple pumps, download the template from **Batch upload**.
+2. **Review the estimate.** Compare all three probabilities and inspect the optional feature contributions. Decision weights can change the selected status without changing the probabilities.
+3. **Plan follow-up.** Filter **History** by pump, region, status, source, or date. Export the matching records as a CSV or open a result for closer review.
+
+![New prediction form with region, district, coordinates, elevation, and basin fields](project-ui-screenshot/Screenshot%202026-12-24%20174053.png)
+
+**Reading a result.** In the sample assessment for pump #3525, the model assigns 43.4% to
+functional and 36.7% to non functional. The gap is only 6.7 percentage points. Review the
+field record before relying on the functional label.
+
+[View the sample assessment](project-ui-screenshot/Screenshot%202026-12-24%20174254.png) · [Dashboard with demo data](docs/dashboard.png) · [Mobile dashboard](docs/dashboard-mobile.png)
+
+## Quick start
+
+Use **Python 3.14.6** in a fresh virtual environment. Run the following from the repository
+root. The bundled model uses the inference libraries pinned in [requirements-serve.txt](requirements-serve.txt).
+Experiment tracking credentials are optional for inference.
+
+### 1. Install dependencies and generate credentials
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-serve.txt
+python -c "import secrets; print(secrets.token_urlsafe(36)); print(secrets.token_urlsafe(36))"
+```
+
+If `.env` does not exist, copy [.env.example](.env.example) to `.env`.
+Assign the first generated value to `SESSION_SECRET` (minimum 32 characters) and the
+second to `DEMO_PASSWORD`. Keep both values private.
+
+### 2. Apply migrations and start the app
+
+```sh
 python -m alembic upgrade head
 python -m uvicorn app.main:app --reload --no-access-log
 ```
 
-Open [WaterPump AI](http://localhost:8000/) and choose **Try the demo** or
-[create an account](http://localhost:8000/signup). In **New prediction** choose
-**Fill example**, then **Predict status**. The result includes probabilities and an
-optional explanation. **History** filters and exports your own records. **Batch upload**
-provides a template and results download. **Model** shows validation results.
-[Swagger](http://localhost:8000/docs) supports API key authentication.
+### 3. Run a sample prediction
+
+Open [WaterPump AI](http://localhost:8000/) and select **Try the demo** or
+[create an account](http://localhost:8000/signup). Choose **New prediction → Fill example → Predict status**.
+Open **History** to verify that the prediction was saved. Use sample data only in demo mode.
+
+<details>
+<summary>Preview the workspace</summary>
+
+[Landing page](project-ui-screenshot/Screenshot%202026-12-24%20173824.png) · [Account registration](project-ui-screenshot/Screenshot%202026-12-24%20173907.png) · [First sign-in](project-ui-screenshot/Screenshot%202026-12-24%20174008.png) · [Dashboard after one prediction](project-ui-screenshot/Screenshot%202026-12-24%20174359.png)
+
+</details>
+
+## Prediction API
+
+Open [Swagger UI](http://localhost:8000/docs) to explore the request schemas.
+For the shell examples, set `API_KEY` on the server before startup and export the same
+value in the calling shell. A blank key disables API key access.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /predict` | Return the request ID, optional pump ID, status, three probabilities, and model version. |
+| `POST /predict/batch` | Return results in input order for up to 1,000 records by default. |
+| `POST /predict/csv` | Append a `predicted` column to a UTF-8 CSV with headers. Default limits are 10 MiB and 20,000 rows. |
+| `POST /explain` | Estimate the ten largest contributions to the selected class probability using 16 permutation SHAP paths and an all-missing baseline. |
+| `GET /health` | Check service readiness. |
+| `GET /model/info` | Inspect input fields and validation results. |
+
+```sh
+curl -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" \
+  -d '{"id":1,"region":"Iringa","population":109,"date_recorded":"2011-03-14"}' \
+  http://localhost:8000/predict
+```
+
+For JSON batches, send `{"records":[{"id":1,"population":200},{"id":2,"region":"Iringa"}]}`.
+For CSV predictions, save a completed upload template as `pumps.csv` and run
+
+```sh
+curl -H "X-API-Key: $API_KEY" -F "file=@pumps.csv" \
+  http://localhost:8000/predict/csv -o predictions.csv
+```
+
+API key requests use an isolated service identity. Browser prediction and explanation
+requests require a signed-in session and an `X-CSRF-Token` matching the page's `csrf` meta tag.
+Set `ALLOWED_ORIGINS` as a JSON array. Configure an upload limit at the reverse proxy
+because multipart parsing precedes file validation.
+
+### Diagnostics and monitoring
+
+Invalid input returns 422, oversized files 413, unavailable models 503 and inference errors 500.
+Use X-Request-ID to locate failures in logs/waterpump.log. X-Process-Time-Ms measures
+time until response headers. Protect and periodically clean prediction_output and
+prediction_logs, which contain raw records. JSONL logs rotate daily per worker in UTC.
+
+Run `python -m pytest tests/test_api.py -q` for serving checks.
+For production use `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log`.
+Set PROMETHEUS_MULTIPROC_DIR to a fresh empty writable directory before launching
+multiple workers so GET /metrics aggregates their counters and latency histograms.
+
 
 ## Accounts and sessions
 
@@ -67,6 +144,8 @@ licenses are in static/vendor. The browser needs no frontend development server.
 
 ## Model serving
 
+The [bundled Voting model](final_model/metadata.json) (version `c3668f5e76e4`) achieved a validation macro F1 of **0.708**. This score summarizes performance across the three classes.
+
 The service needs only trusted model files from MODEL_DIR (default `final_model`).
 Each worker loads model.pkl, preprocessor.pkl, label_encoder.pkl and metadata.json
 at startup. Startup failures identify missing files in the logs. Restart workers after
@@ -76,42 +155,9 @@ run `python -m scripts.export_notebook`. This replaces the active bundle after c
 the cleaned training rows and sample probabilities. Its version comes from the original
 model file hash and its approximate training time comes from the file modification time.
 
-### Requests
-
-```sh
-curl -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" -d '{"id":1,"region":"Iringa","population":109,"date_recorded":"2011-03-14"}' http://127.0.0.1:8000/predict
-curl -H "X-API-Key: $API_KEY" -F "file=@Pump_Data/raw/test.csv" http://127.0.0.1:8000/predict/csv -o predictions.csv
-```
-
-POST /predict returns a request ID, optional pump ID, status, three probabilities and
-model version. Decision weights can change the winning class without changing probabilities.
-POST /predict/batch accepts `{"records":[{"id":1,"population":200},{"id":2,"region":"Iringa"}]}`
-and returns an ordered results array. POST /predict/csv accepts a UTF-8 CSV with headers,
-preserves the rows and appends predicted. Files are retained in prediction_output.
-POST /explain estimates the top ten contributions to the selected class probability
-using 16 permutation SHAP paths and a baseline with all input fields missing.
-GET /health reports readiness. GET /model/info lists raw fields and validation results.
-
-Prediction and explanation requests require a valid API key or a signed-in session
-with an X-CSRF-Token matching the page's csrf meta tag. API-key predictions use an isolated
-service identity. A blank API_KEY disables key access. Set API_KEY in both the server and
-the calling shell to use the examples above. Configure ALLOWED_ORIGINS as a JSON array. The default limits
-are 1000 records per JSON batch and 10 MiB and 20,000 rows per CSV. Configure an upload limit on
-the reverse proxy as well, since multipart parsing occurs before file validation.
-Invalid input returns 422, oversized files 413, unavailable models 503 and inference errors 500.
-Use X-Request-ID to locate failures in logs/waterpump.log. X-Process-Time-Ms measures
-time until response headers. Protect and periodically clean prediction_output and
-prediction_logs, which contain raw records. JSONL logs rotate daily per worker in UTC.
-
-Run `python -m pytest tests/test_api.py -q` for serving checks.
-For production use `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log`.
-Set PROMETHEUS_MULTIPROC_DIR to a fresh empty writable directory before launching
-multiple workers so GET /metrics aggregates their counters and latency histograms.
-
-
 ## Tests
 
-Run `python -m pytest tests -q` for API, account, data pipeline and training checks.
+Install `python -m pip install -r requirements-test.txt` for the full suite. Run `python -m pytest tests -q` for API, account, data pipeline and training checks.
 For browser coverage install `python -m pip install -r requirements-web-test.txt` and
 `python -m playwright install chromium` or set WEB_BROWSER=msedge for installed Edge.
 Start a separate local instance with a disposable DATABASE_URL, PREDICTION_LOG_DIR
@@ -122,4 +168,4 @@ predictions. The Google callback tests use mocked identity claims.
 
 ## Automated EC2 deployment
 
-See [Spec 8 deployment and recovery](docs/deployment.md) for setup, checks and rollback.
+See [EC2 deployment and recovery](docs/deployment.md) for setup, checks and rollback.
