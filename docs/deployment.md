@@ -59,6 +59,24 @@ Check for a leftover rule if a run crashes or cleanup fails.
 
 ## Verify and recover
 
+Run `python -m pytest -q tests/test_deployment.py` locally with Bash (Git
+for Windows on Windows). The tests simulate AWS, Docker and HTTP calls.
+Review all changes on the feature branch and wait for explicit approval
+before merging to main. Confirm the CI user can obtain an ECR authorization
+token before the first release.
+
+Only the published commit SHA passes from build to deploy. The server
+reconstructs the image reference and checks local health before deleting
+unused older commit tags from whatpumpapi. It keeps the previous image ID
+for rollback. A failed rollback requires manual recovery. A failed external
+probe after local success requires investigation of public connectivity.
+
+For the separately approved second release, record the container ID and
+create a disposable account with a sample prediction before pushing.
+Verify the container ID changes and the same account and prediction remain.
+After each deployment verify the temporary SSH rule is gone and the
+operator's original SSH rule remains.
+
 Check all three jobs, the ECR commit tag, docker ps and /health on port 8000
 from outside EC2. Verify a disposable demo account survives a second deployment.
 The script pulls before stopping the running container. Expect brief downtime.
