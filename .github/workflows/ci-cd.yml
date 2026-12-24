@@ -31,6 +31,8 @@ jobs:
 
   build-and-push:
     needs: test
+    outputs:
+      image_sha: ${{ steps.publish.outputs.image_sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,6 +48,7 @@ jobs:
       - id: login
         uses: aws-actions/amazon-ecr-login@v2
       - name: Publish commit image
+        id: publish
         env:
           REGISTRY: ${{ steps.login.outputs.registry }}
           REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
@@ -55,6 +58,7 @@ jobs:
           image="$REGISTRY/$REPOSITORY:$GITHUB_SHA"
           docker build -t "$image" .
           docker push "$image"
+          echo "image_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: build-and-push
@@ -65,6 +69,7 @@ jobs:
       cancel-in-progress: false
     env:
       GROUP_ID: ${{ secrets.EC2_SECURITY_GROUP_ID }}
+      IMAGE_SHA: ${{ needs.build-and-push.outputs.image_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -74,6 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [[ "$IMAGE_SHA" == "$GITHUB_SHA" && "$IMAGE_SHA" =~ ^[0-9a-f]{40}$ ]]
           sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - if: steps.head.outputs.sha == github.sha
@@ -95,12 +101,13 @@ jobs:
           set -euo pipefail
           : "${HOST:?}" "${LOGIN:?}" "${KEY:?}" "${FINGERPRINT:?}" "${GROUP_ID:?}"
           ip=$(curl -4fsS --max-time 10 https://checkip.amazonaws.com)
-          [[ "$ip" =~ ^[0-9.]+$ ]]
+          python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "$ip"
           rule=$(aws ec2 authorize-security-group-ingress --group-id "$GROUP_ID" \
             --protocol tcp --port 22 --cidr "$ip/32" \
             --query 'SecurityGroupRules[0].SecurityGroupRuleId' --output text)
           echo "rule=$rule" >> "$GITHUB_OUTPUT"
       - name: Deploy over SSH
+        timeout-minutes: 11
         if: steps.ssh.outputs.rule != ''
         env:
           HOST: ${{ secrets.EC2_HOST }}
@@ -120,10 +127,11 @@ jobs:
           [[ $(ssh-keygen -lf "$dir/hosts" | awk '{print $2}') == "$FINGERPRINT" ]]
           ssh -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$dir/hosts" -i "$dir/key" "$LOGIN@$HOST" \
-            "bash -s -- $GITHUB_SHA" < scripts/deploy.sh
+            "bash -s -- $IMAGE_SHA" < scripts/deploy.sh
           curl -fsS --max-time 10 "http://$HOST:8000/health" | jq -e '.status == "ok"'
       - name: Revoke runner SSH access
         if: always() && steps.ssh.outputs.rule != ''
         env:
           RULE: ${{ steps.ssh.outputs.rule }}
-        run: aws ec2 revoke-security-group-ingress --group-id "$GROUP_ID" --security-group-rule-ids "$RULE"
+        run: |
+          aws ec2 revoke-security-group-ingress --group-id "$GROUP_ID" --security-group-rule-ids "$RULE" --query Return --output text | grep -qx True
